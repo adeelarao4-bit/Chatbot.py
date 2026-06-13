@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Landlord & Farmer Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            height: 80vh;
+            max-height: 700px;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px 12px 0 0;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        .header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        .chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f9f9f9;
+        }
+        .message {
+            margin-bottom: 15px;
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .user-msg {
+            text-align: right;
+            margin-bottom: 10px;
+        }
+        .user-msg .text {
+            background: #667eea;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 12px;
+            display: inline-block;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+        .bot-msg {
+            margin-bottom: 20px;
+        }
+        .bot-response {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+        }
+        .bot-response.en {
+            border-left: 4px solid #667eea;
+        }
+        .bot-response.ur {
+            border-left: 4px solid #764ba2;
+            direction: rtl;
+            text-align: right;
+        }
+        .lang-label {
+            font-size: 11px;
+            font-weight: bold;
+            color: #666;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+        .input-area {
+            padding: 15px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+        }
+        .input-area input {
+            flex: 1;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 12px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .input-area input:focus {
+            border-color: #667eea;
+        }
+        .input-area button {
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        .input-area button:hover {
+            background: #764ba2;
+        }
+        .info-bar {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+            border-top: 1px solid #e0e0e0;
+        }
+        .info-bar a {
+            color: #667eea;
+            text-decoration: none;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 30px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+        .modal-content input, .modal-content textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            font-family: inherit;
+            resize: vertical;
+        }
+        .modal-content button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+        }
+        .modal-content button:hover {
+            background: #764ba2;
+        }
+        .close-modal {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close-modal:hover {
+            color: black;
+        }
+        .loading {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #667eea;
+            animation: bounce 1.4s infinite ease-in-out;
+            margin: 0 3px;
+        }
+        @keyframes bounce {
+            0%, 80%, 100% { opacity: 0.3; }
+            40% { opacity: 1; }
+        }
+        .voice-btn {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+        .voice-btn:hover {
+            background: #f0f0f0;
+        }
+        .voice-btn.listening {
+            background: #ff6b6b;
+            color: white;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .top-buttons {
+            display: flex;
+            gap: 10px;
+            padding: 10px 20px;
+            background: #f9f9f9;
+            border-bottom: 1px solid #e0e0e0;
+            justify-content: flex-end;
+        }
+        .top-buttons button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s;
+        }
+        .top-buttons button:hover {
+            background: #764ba2;
+        }
+        .top-buttons button.danger {
+            background: #ff6b6b;
+        }
+        .top-buttons button.danger:hover {
+            background: #ee5a52;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌾 Landlord & Farmer Chatbot</h1>
+            <p>دوزبانی چیٹ بات (English & Urdu) | Offline, No API</p>
+        </div>
+
+        <div class="top-buttons">
+            <button onclick="viewHistory()">📜 History</button>
+            <button onclick="clearChat()" class="danger">🗑️ Clear History</button>
+            <button onclick="newChat()">➕ New Chat</button>
+        </div>
+        
+        <div class="chat-box" id="chatBox">
+            <div class="bot-msg">
+                <div class="bot-response en">
+                    <div class="lang-label">Bot (English)</div>
+                    <div>Welcome! Ask me about landlord and farming topics. One question at a time, please! 🙏</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <input 
+                type="text" 
+                id="questionInput" 
+                placeholder="Ask a question... سوال پوچھیں..."
+                autocomplete="off"
+            >
+            <button class="voice-btn" id="voiceBtn" onclick="toggleVoiceInput()" title="Click to speak">🎤</button>
+            <button onclick="speakQuestion()">🔊</button>
+            <button onclick="sendQuestion()">Send</button>
+        </div>
+
+        <div class="info-bar">
+            <a onclick="showList()">List Questions</a> | 
+            <a onclick="showAddForm()">Teach Bot</a>
+        </div>
+    </div>
+
+    <!-- List Modal -->
+    <div id="listModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('listModal')">&times;</span>
+            <h2>Known Questions</h2>
+            <div id="questionsList"></div>
+            <button onclick="closeModal('listModal')" style="margin-top: 20px;">Close</button>
+        </div>
+    </div>
+
+    <!-- Add QA Modal -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('addModal')">&times;</span>
+            <h2>Teach the Chatbot</h2>
+            <input type="text" id="newQuestion" placeholder="Question (English or Urdu)">
+            <textarea id="newAnswerEn" placeholder="Answer in English" rows="3"></textarea>
+            <textarea id="newAnswerUr" placeholder="Answer in Urdu (optional)" rows="3"></textarea>
+            <button onclick="addNewQA()">Add to Knowledge Base</button>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="historyModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('historyModal')">&times;</span>
+            <h2>Chat History</h2>
+            <div id="historyList" style="max-height: 300px; overflow-y: auto;"></div>
+            <button onclick="closeModal('historyModal')" style="margin-top: 20px;">Close</button>
+        </div>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chatBox');
+        const questionInput = document.getElementById('questionInput');
+        let isListening = false;
+        let recognition;
+
+        // Initialize Web Speech API
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                isListening = true;
+                document.getElementById('voiceBtn').classList.add('listening');
+                document.getElementById('voiceBtn').textContent = '🎤 Listening...';
+            };
+
+            recognition.onresult = (event) => {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                }
+                questionInput.value = transcript;
+                isListening = false;
+                document.getElementById('voiceBtn').classList.remove('listening');
+                document.getElementById('voiceBtn').textContent = '🎤';
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error', event.error);
+                isListening = false;
+                document.getElementById('voiceBtn').classList.remove('listening');
+                document.getElementById('voiceBtn').textContent = '🎤';
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                document.getElementById('voiceBtn').classList.remove('listening');
+                document.getElementById('voiceBtn').textContent = '🎤';
+            };
+        }
+
+        function toggleVoiceInput() {
+            if (!recognition) {
+                alert('Speech recognition not supported in your browser.');
+                return;
+            }
+            if (isListening) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        }
+
+        function speakQuestion() {
+            const question = questionInput.value.trim();
+            if (question) {
+                const utterance = new SpeechSynthesisUtterance(question);
+                utterance.lang = 'en-US';
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function loadChatHistory() {
+            const history = JSON.parse(localStorage.getItem('chatHistory')) || [];
+            chatBox.innerHTML = '';
+            
+            if (history.length === 0) {
+                const msg = document.createElement('div');
+                msg.className = 'bot-msg';
+                msg.innerHTML = `
+                    <div class="bot-response en">
+                        <div class="lang-label">Bot (English)</div>
+                        <div>Welcome! Ask me about landlord and farming topics. One question at a time, please! 🙏</div>
+                    </div>
+                `;
+                chatBox.appendChild(msg);
+            } else {
+                history.forEach(item => {
+                    displayUserMessage(item.question, false);
+                    const msg = document.createElement('div');
+                    msg.className = 'message bot-msg';
+                    
+                    // Get the detected language and response text
+                    const langDetected = item.response.lang_detected || 'en';
+                    const responseText = item.response.response || item.response.en || '';
+                    const langLabel = langDetected === 'ur' ? 'اردو' : 'English';
+                    const langClass = langDetected === 'ur' ? 'ur' : 'en';
+                    
+                    msg.innerHTML = `
+                        <div class="bot-response ${langClass}">
+                            <div class="lang-label">Bot (${langLabel})</div>
+                            <div>${escapeHtml(responseText)}</div>
+                        </div>
+                    `;
+                    chatBox.appendChild(msg);
+                });
+            }
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function saveChatToHistory(question, response) {
+            const history = JSON.parse(localStorage.getItem('chatHistory')) || [];
+            history.push({ question, response, timestamp: new Date().toLocaleString() });
+            localStorage.setItem('chatHistory', JSON.stringify(history));
+        }
+
+        function viewHistory() {
+            const history = JSON.parse(localStorage.getItem('chatHistory')) || [];
+            const historyList = document.getElementById('historyList');
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<p>No chat history yet.</p>';
+            } else {
+                historyList.innerHTML = history.map((item, i) => `
+                    <div style="padding: 10px; background: #f5f5f5; margin-bottom: 10px; border-radius: 4px;">
+                        <strong>Q${i+1}:</strong> ${escapeHtml(item.question)}<br>
+                        <small>${item.timestamp}</small>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('historyModal').style.display = 'block';
+        }
+
+        function clearChat() {
+            if (confirm('Are you sure you want to clear all chat history? یہ سب صاف کریں گے؟')) {
+                localStorage.removeItem('chatHistory');
+                loadChatHistory();
+                alert('Chat history cleared! صاف ہو گیا!');
+            }
+        }
+
+        function newChat() {
+            questionInput.value = '';
+            questionInput.focus();
+        }
+
+        function sendQuestion() {
+            const question = questionInput.value.trim();
+            if (!question) return;
+
+            displayUserMessage(question);
+            questionInput.value = '';
+
+            fetch('/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: question })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    displayBotMessage({ response: data.error, lang_detected: 'en' });
+                } else {
+                    displayBotMessage(data);
+                    saveChatToHistory(question, data);
+                    
+                    // Auto-read bot response
+                    const utterance = new SpeechSynthesisUtterance(data.response);
+                    const lang = data.lang_detected === 'ur' ? 'ur-PK' : 'en-US';
+                    utterance.lang = lang;
+                    window.speechSynthesis.speak(utterance);
+                }
+            })
+            .catch(err => console.error(err));
+        }
+
+        function displayUserMessage(text, scroll = true) {
+            const msg = document.createElement('div');
+            msg.className = 'message user-msg';
+            msg.innerHTML = `<div class="text">${escapeHtml(text)}</div>`;
+            chatBox.appendChild(msg);
+            if (scroll) chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function displayBotMessage(data) {
+            const msg = document.createElement('div');
+            msg.className = 'message bot-msg';
+            const langLabel = data.lang_detected === 'ur' ? 'اردو' : (data.lang_detected === 'en' ? 'English' : 'English');
+            msg.innerHTML = `
+                <div class="bot-response en">
+                    <div class="lang-label">Bot (${langLabel})</div>
+                    <div>${escapeHtml(data.response || '')}</div>
+                </div>
+            `;
+            chatBox.appendChild(msg);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function showList() {
+            fetch('/list_questions')
+                .then(res => res.json())
+                .then(data => {
+                    const list = document.getElementById('questionsList');
+                    if (data.questions.length === 0) {
+                        list.innerHTML = '<p>No questions yet.</p>';
+                    } else {
+                        list.innerHTML = data.questions.map((q, i) => 
+                            `<div style="padding: 10px; background: #f5f5f5; margin-bottom: 10px; border-radius: 4px;">${i+1}. ${escapeHtml(q)}</div>`
+                        ).join('');
+                    }
+                    document.getElementById('listModal').style.display = 'block';
+                });
+        }
+
+        function showAddForm() {
+            document.getElementById('addModal').style.display = 'block';
+        }
+
+        function addNewQA() {
+            const question = document.getElementById('newQuestion').value.trim();
+            const answer_en = document.getElementById('newAnswerEn').value.trim();
+            const answer_ur = document.getElementById('newAnswerUr').value.trim();
+
+            if (!question || !answer_en) {
+                alert('Question and English answer are required!');
+                return;
+            }
+
+            fetch('/add_qa', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question, answer_en, answer_ur })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Saved!');
+                    document.getElementById('newQuestion').value = '';
+                    document.getElementById('newAnswerEn').value = '';
+                    document.getElementById('newAnswerUr').value = '';
+                    closeModal('addModal');
+                }
+            });
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Enter to send
+        questionInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendQuestion();
+        });
+
+        // Close modal on outside click
+        window.onclick = function(event) {
+            let modal = document.getElementById('listModal');
+            if (event.target === modal) modal.style.display = 'none';
+            modal = document.getElementById('addModal');
+            if (event.target === modal) modal.style.display = 'none';
+            modal = document.getElementById('historyModal');
+            if (event.target === modal) modal.style.display = 'none';
+        }
+
+        // Load chat history on page load
+        window.addEventListener('load', () => {
+            loadChatHistory();
+        });
+    </script>
+</body>
+</html>
